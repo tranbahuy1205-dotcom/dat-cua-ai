@@ -178,7 +178,7 @@ function paneLang(S){const C=E.isC(S),g=E.gini(S);let h=`<div class="lawbox"><b>
  if(C&&S.works>=WORKS.length){h+=`<h3>Cả làng cùng thắng</h3><p class="mut" style="font-size:13px">Khi ai cũng có từ ${q(E.goal(S))}.</p>`;E.live(S).forEach(i=>{const v=E.worth(S,i),m=E.goal(S);h+=`<div style="font-size:13.5px;margin-top:6px">${esc(S.players[i].name)} <b class="num">${M(v)}</b> / ${M(m)}<div class="prog"><i style="width:${Math.min(100,v/m*100)}%;background:${pc(S.players[i])}"></i></div></div>`})}
  return h}
 function drawPane(){const p=$('#pane');p.classList.toggle('open',!!tab);const y=p.scrollTop,S=G.S,same=p.dataset.t===tab+sel;p.dataset.t=tab+sel;
- p.innerHTML=tab==='dat'?paneDat(S):tab==='lang'?paneLang(S):tab==='nk'?S.log.slice(0,80).map(l=>`<div class="lg">${esc(l.m)}</div>`).join(''):'';p.scrollTop=same?y:0}
+ p.innerHTML=(tab?`<div class="ph"><b>${TABS.find(t=>t[0]===tab)[2]}</b><button class="x" data-do="tabx" aria-label="Đóng">×</button></div>`:'')+(tab==='dat'?paneDat(S):tab==='lang'?paneLang(S):tab==='nk'?S.log.slice(0,80).map(l=>`<div class="lg">${esc(l.m)}</div>`).join(''):'');p.scrollTop=same?y:0}
 
 /* ---- hộp ---- */
 function drawModal(){const m=$('#modal'),x=$('#mbox');if(!M1){m.hidden=true;x.innerHTML='';delete x.dataset.t;return}
@@ -260,7 +260,7 @@ const savePref=()=>store(PREF,pref),saveSet=()=>store('dcd-set',set);
 const H={roll:A('roll'),bail:A('bail'),buy:A('buy'),decline:A('decline'),fold:A('fold'),card:A('card'),paydebt:A('paydebt'),broke:A('broke'),accept:A('accept'),reject:A('reject'),call:A('call'),end:A('end'),
  lux:A('lux',d=>({v:d.v==='1'})),vote:A('vote',d=>({v:d.v==='1'})),bid:A('bid',()=>({v:bidV})),bidadd:d=>{bidV+=+d.v;drawAct()},
  build:mgr('build'),unbuild:mgr('unbuild'),mort:mgr('mort'),redeem:mgr('redeem'),cancel:()=>{const Q=G.S.prompt;if(Q&&Q.t==='trade')dispatch(Q.from,{a:'cancel'})},
- tab:d=>{const same=tab===d.v;tab=same&&phone()?'':d.v;if(d.v==='dat'&&!same&&ctrl().includes(G.S.cur))sel=G.S.cur;drawTabs();drawPane()},player:d=>{const n=+d.v;if(tab==='dat'&&sel===n&&phone())tab='';else{sel=n;tab='dat'}drawTabs();drawPane()},
+ tab:d=>{const same=tab===d.v;tab=same&&phone()?'':d.v;if(d.v==='dat'&&!same&&ctrl().includes(G.S.cur))sel=G.S.cur;drawTabs();drawPane()},tabx:()=>{tab='';drawTabs();drawPane()},player:d=>{const n=+d.v;if(tab==='dat'&&sel===n&&phone())tab='';else{sel=n;tab='dat'}drawTabs();drawPane()},
  tile:d=>{M1={t:'tile',i:+d.v};drawModal()},rules:()=>{M1={t:'rules'};drawModal()},room:()=>{M1={t:'room'};drawModal()},menu:()=>{M1={t:'menu'};drawModal()},ask:()=>{M1={t:'menu',ask:1};drawModal()},intro:d=>{M1={t:'intro',k:+d.v||0};drawModal()},goon:()=>{if(G&&G.hold){G.hold=false;G.go=true;next()}},nostop:()=>{pref.stop=false;savePref();if(G){G.hold=false;next()}},togstop:()=>{pref.stop=!pref.stop;savePref();drawModal()},toghint:()=>{pref.hint=!pref.hint;savePref();drawModal();if(G)drawAct()},result:()=>{M1={t:'result'};drawModal()},close:()=>{M1=null;drawModal()},
  leave:()=>{if(online())NET.leave();quit()},again:()=>{if(NET.role==='host'){NET.toLobby();quit()}else if(online()){NET.leave();quit()}else{store(SAVE,null);quit()}},
  mute:()=>{pref.mute=!pref.mute;savePref();marks();SFX.click();if(M1)drawModal()},speed:()=>{pref.spd=(pref.spd+1)%3;toast('Tốc độ: '+SPD[pref.spd][0]);BOARD.speed=pref.speed;savePref();marks()},
@@ -276,7 +276,9 @@ const H={roll:A('roll'),bail:A('bail'),buy:A('buy'),decline:A('decline'),fold:A(
  copy:async(d,el)=>{let ok=true;try{await navigator.clipboard.writeText(NET.link())}catch(e){ok=false}el.textContent=ok?'Đã chép link':'Không chép được, hãy chép tay'}};
 const tog=(a,v)=>{const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)};
 document.addEventListener('click',e=>{if(e.target.id==='modal'){if(M1&&M1.t!=='result'){M1=null;drawModal()}return}const el=e.target.closest('[data-do]');if(!el||el.disabled)return;const f=H[el.dataset.do];if(f){SFX.click();f(el.dataset,el)}});
-document.addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'&&M1){M1=null;drawModal()}else if((e.key===' '||e.key==='Enter')&&G&&!M1&&!e.target.closest('button')){const p=$('#act .pri:not(:disabled)');if(p){e.preventDefault();p.click()}}});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'&&M1){M1=null;drawModal()}else if(e.key==='Escape'&&G&&tab&&phone())H.tabx();else if((e.key===' '||e.key==='Enter')&&G&&!M1&&!e.target.closest('button')){const p=$('#act .pri:not(:disabled)');if(p){e.preventDefault();p.click()}}});
+/* điện thoại: chạm vào bàn cờ thì đóng ngăn đang mở */
+$('#stage').addEventListener('pointerdown',e=>{if(G&&tab&&phone()&&!e.target.closest('button')){e.stopPropagation();e.preventDefault();H.tabx()}},true);
 ['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('dblclick',e=>{if(!/INPUT/.test(e.target.tagName))e.preventDefault()},{passive:false});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!G.playing)next()});
