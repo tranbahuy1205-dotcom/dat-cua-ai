@@ -244,7 +244,8 @@ function kick(S,p){const P=S.players[p];if(P.out||S.phase==='over')return;P.out=
  if(q){if(q.t==='vote'){delete q.votes[p];tally(S)}
   else if(q.t==='trade'&&(q.seat===p||q.from===p))S.prompt=null;
   else if(q.t==='auction'){if(q.who===p){q.who=null;q.bid=0}if(q.seat===p)advanceBid(S,p,true);else q.alive=q.alive.filter(x=>x!==p);skipPoor(S)}
-  else if(q.seat===p){S.prompt=null;S.after=null}}
+  else if(q.seat===p){S.prompt=null;S.after=null}
+  else if(q.t==='debt'&&(q.to===p||!S.dues.length||S.dues[0].p!==q.seat||S.dues[0].to!==q.to))S.prompt=null}
  if(S.cur===p&&S.phase!=='over'){S.dues=[];S.prompt=null;S.after=null;nextTurn(S)}
  else if(!S.prompt&&S.phase==='wait')pump(S)}
 

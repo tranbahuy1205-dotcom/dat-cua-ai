@@ -122,8 +122,9 @@ h1,h2,h3,p,ul{margin:0}
 .hint .ic{width:20px;height:20px}
 .intro{text-align:center}.intro .ic{width:84px;height:84px;margin:4px auto 10px}.intro h3{font-size:25px}.intro p{font-size:16px;max-width:40ch;margin:8px auto 0}
 .dots{display:flex;gap:7px;justify-content:center;margin-top:18px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--acc)}
-#bSpd{font-size:12.5px;font-weight:700}
+#bSpd{font-size:11.5px;letter-spacing:-.02em;font-weight:700}
 #act p{margin-bottom:10px}
+#act>.row:has(.pri){position:sticky;bottom:-1px;background:var(--paper);z-index:2;padding-bottom:3px}
 .th{display:flex;align-items:center;gap:11px;background:var(--sheet);border:1.5px solid var(--line);border-left:7px solid var(--z);border-radius:11px;padding:8px 11px;margin-bottom:10px}
 .th .ic{width:44px;height:44px}
 .th b{font:700 21px/1.05 var(--disp);display:block}.th small{font-size:13px;color:var(--mut);display:block;line-height:1.35}
@@ -239,12 +240,12 @@ ul.pts{padding-left:18px;font-size:14px}ul.pts li{margin-bottom:4px}
 <div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true"></div></div>
 <div id="toast"></div>
 <script src="vendor/three-0.159.0.min.js"></script>
-<script src="icons.js"></script>
-<script src="engine.js"></script>
+<script src="icons.js?v=3"></script>
+<script src="engine.js?v=3"></script>
 <script src="models.js?v=2"></script>
-<script src="board3d.js?v=2"></script>
+<script src="board3d.js?v=3"></script>
 <script src="relay.js?v=1"></script>
-<script src="net.js"></script>
-<script src="ui.js"></script>
+<script src="net.js?v=3"></script>
+<script src="ui.js?v=3"></script>
 </body>
 </html>

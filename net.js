@@ -139,5 +139,8 @@ setInterval(()=>{const now=Date.now();if(N.role==='host'){conns.slice().forEach(
  else if(N.role==='client'&&N.joined&&!N.lost&&lastHost&&now-lastHost>DEAD){N.lost=true;draw();dial()}},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&N.role==='client'&&N.joined){if(N.lost||Date.now()-lastHost>7000)dial();else need()}});
 window.addEventListener('beforeunload',e=>{const S=game();if(N.role==='host'&&S&&S.phase!=='over'){e.preventDefault();e.returnValue=''}});
+/* đang trong phòng thì giữ màn hình sáng (máy nào hỗ trợ): chủ phòng tắt màn hình là cả phòng đứng */
+let wake=null;async function keepAwake(){const on=N.role!=='off'&&N.phase==='game'&&!document.hidden;try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){const w=wake;wake=null;await w.release()}}catch(e){wake=null}}
+setInterval(keepAwake,5000);document.addEventListener('visibilitychange',keepAwake);
 const qp=new URLSearchParams(location.search).get('phong');if(qp&&/^[A-Za-z0-9]{6}$/.test(qp)){N.form.code=qp.toUpperCase();const s=load(SEAT),h=load(ROOM);if(!(h&&h.code===N.form.code)){N.screen='join';if(s&&s.code===N.form.code&&/^[a-f0-9]{64}$/.test(s.k||''))document.addEventListener('DOMContentLoaded',()=>N.rejoin())}}
 })();
