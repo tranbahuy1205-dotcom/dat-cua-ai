@@ -34,12 +34,12 @@ function layout(n){const a=11.6,b=9.7,e=2/2.9,W=9,A=2.5,base=t=>[-a*Math.sign(Ma
  for(let k=0;k<n;k++){const d=off+k*tot/n,c=at(d),u=at(d-.15),w=at(d+.15);pos.push(V(c[0],0,c[1]));const v=V(-(w[1]-u[1]),0,w[0]-u[0]).normalize();const o=c[0]/(a*a)*v.x+c[1]/(b*b)*v.z;if(o<0)v.negate();nrm.push(v)}}
 /* ---- mặt ô ---- */
 function face(i,img){const t=E.T[i],c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
- const z=t.z&&E.ZONES[t.z];const base=z?'#f6ecd6':KIND[t.k]||'#c8a878';
+ const z=t.z&&E.ZONES[t.z];const mix=(c,k)=>{const n=parseInt(c.slice(1),16),f=v=>Math.round(v+(255-v)*k);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};const base=z?mix(z.c,.72):KIND[t.k]||'#c8a878';
  g.fillStyle=base;g.fillRect(0,0,256,256);
  if(z){g.lineWidth=30;g.strokeStyle=z.c;g.beginPath();g.arc(128,128,114,0,7);g.stroke()}
  else{g.lineWidth=10;g.strokeStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(128,128,116,0,7);g.stroke()}
  if(!z){g.fillStyle='rgba(255,252,243,.92)';g.beginPath();g.arc(128,86,52,0,7);g.fill()}
- if(img)g.drawImage(img,128-(z?50:40),z?36:46,z?100:80,z?100:80);
+ if(img)g.drawImage(img,128-(z?54:42),z?34:44,z?108:84,z?108:84);
  g.textAlign='center';g.fillStyle=z?'#2a241b':'#fff';const w=t.n.split(' ');let lines=[t.n];g.font='800 30px "Be Vietnam Pro",Arial,sans-serif';
  if(g.measureText(t.n).width>158&&w.length>1){const m=Math.ceil(w.length/2);lines=[w.slice(0,m).join(' '),w.slice(m).join(' ')]}
  let fs=lines.length>1?25:29;g.font=`800 ${fs}px "Be Vietnam Pro",Arial,sans-serif`;while(Math.max(...lines.map(s=>g.measureText(s).width))>170&&fs>16){fs--;g.font=`800 ${fs}px "Be Vietnam Pro",Arial,sans-serif`}
@@ -73,21 +73,39 @@ B.init=async(el,engine,h)=>{E=engine;hooks=h||{};B.el=el;
  try{R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){B.ok=false;el.innerHTML='<p class="no3d">Máy này không bật được hình 3D. Bạn vẫn chơi được bằng bảng bên cạnh.</p>';return}
  B.ok=true;B.ratio=Math.min(devicePixelRatio||1,1.5);R.setPixelRatio(B.ratio);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.outputColorSpace=THREE.SRGBColorSpace;el.appendChild(R.domElement);
  scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(34,1,.5,140);root=new THREE.Group();scene.add(root);
- hemi=new THREE.HemisphereLight('#fff7e0','#6a7a58',1.5);scene.add(hemi);sun=new THREE.DirectionalLight('#fff1d0',2.1);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-15;sc.right=15;sc.top=14;sc.bottom=-14;sc.far=60;sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;scene.add(sun);
+ hemi=new THREE.HemisphereLight('#fff7e0','#6a7a58',1.5);scene.add(hemi);sun=new THREE.DirectionalLight('#fff1d0',2.1);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-16.5;sc.right=16.5;sc.top=15;sc.bottom=-15;sc.far=60;sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;scene.add(sun);
  water=mesh(new THREE.CircleGeometry(46,48),mat('#6fb0c4',{flatShading:false,roughness:.4}),0,-1.6,0,false);water.rotation.x=-Math.PI/2;root.add(water);
- const isl=new THREE.CylinderGeometry(13.9,12.8,1.5,64);ground=mesh(isl,[mat('#8a6a45'),mat('#8fb26a',{flatShading:false}),mat('#8a6a45')],0,-.78,0);ground.scale.z=.855;root.add(ground);
+ const isl=new THREE.CylinderGeometry(EX,14,1.5,64);ground=mesh(isl,[mat('#8a6a45'),mat('#8fb26a',{flatShading:false}),mat('#8a6a45')],0,-.78,0);ground.scale.z=EZ/EX;root.add(ground);
  layout(E.N);
  const road=new THREE.CatmullRomCurve3(curve,true);const rd=mesh(new THREE.TubeGeometry(road,300,.8,8,true),mat('#cdb48a',{flatShading:false}),0,0,0,false);rd.scale.y=.1;root.add(rd);
  const imgs=await Promise.all(E.T.map(t=>loadImg(ICO.uri(t.i))));try{await Promise.race([document.fonts.load('800 30px "Be Vietnam Pro"','Đất'),wait(1500)])}catch(e){}
  const cg=new THREE.CylinderGeometry(1.06,1.14,.28,40,1,true),tg=new THREE.CircleGeometry(1.06,40);tg.rotateX(-Math.PI/2);
  E.T.forEach((t,i)=>{const z=t.z&&E.ZONES[t.z];root.add(mesh(cg,mat(z?z.c:KIND[t.k]||'#c8a878',{flatShading:false}),pos[i].x,.14,pos[i].z))});
  tiles=E.T.map((t,i)=>{const fx=face(i,imgs[i]);const o=mesh(tg,new THREE.MeshLambertMaterial({map:fx,emissiveMap:fx,emissive:'#ffffff',emissiveIntensity:.3}),pos[i].x,.282,pos[i].z,false);o.receiveShadow=false;o.userData.i=i;root.add(o);return o});
+ props();
  marks=E.T.map((t,i)=>{const g=new THREE.Group();g.position.copy(pos[i]);root.add(g);return g});
  village();bake();
  dice=[die(),die()];dice.forEach(d=>root.add(d));
  for(let i=0;i<24;i++){const c=mesh(new THREE.CylinderGeometry(.22,.22,.08,14),mat('#e0b23f',{flatShading:false,metalness:.3,roughness:.45}),2.9+(i%4)*.46-.7,.04+Math.floor(i/8)*.085,-.2+Math.floor((i%8)/4)*.46);c.visible=false;root.add(c);coins.push(c)}
  input(R.domElement);new ResizeObserver(size).observe(el);size();loop();dirty=true};
-function village(){const free=(x,z)=>pos.every(p=>Math.hypot(p.x-x,p.z-z)>1.75);const add=(o,x,z,ry,chk)=>{if(chk&&!free(x,z))return o;o.position.set(x,0,z);o.rotation.y=ry||0;root.add(o);return o};
+/* chỗ đặt mô hình cạnh từng ô: gần ô của mình nhất, không đè ô khác, nhà cửa, mô hình khác */
+let spots=[];
+const EX=15.2,EZ=13.1;
+function place(){spots=[];const R0=1.06,RM=.82,house=i=>E.T[i].k==='lot'||E.T[i].k==='ferry'||E.T[i].k==='util'?[pos[i].x+nrm[i].x*(E.T[i].k==='lot'?1.62:1.2),pos[i].z+nrm[i].z*(E.T[i].k==='lot'?1.62:1.2),E.T[i].k==='lot'?.75:.3]:null;
+ const mid=[[0,-3.1,2.6],[-3.6,1.2,2.1],[3.5,-1.6,1.7],[1.9,3.1,2.2],[-2.3,-1,1],[-3.6,2.9,1.2],[3.6,1.1,1.4],[0,.6,1.2]];
+ for(const pass of[0,1])E.T.forEach((t,i)=>{if((t.z?0:1)!==pass)return;let best=null;for(let d=1.8;d<=3.4;d+=.1)for(let a=0;a<48;a++){const x=pos[i].x+Math.cos(a/24*Math.PI)*d,z=pos[i].z+Math.sin(a/24*Math.PI)*d;
+  if((x/(EX-.9))**2+(z/(EZ-.9))**2>1)continue;let ok=true,own=Math.hypot(x-pos[i].x,z-pos[i].z);
+  for(let k=0;k<pos.length&&ok;k++){const q=Math.hypot(pos[k].x-x,pos[k].z-z);if(q<R0+RM-.12||(k!==i&&q<own+.12))ok=false;const hs=house(k);if(ok&&hs&&Math.hypot(hs[0]-x,hs[1]-z)<hs[2]+RM*.75)ok=false}
+  if(ok&&spots.some(s=>s&&Math.hypot(s[0]-x,s[1]-z)<RM*1.75))ok=false;if(ok&&mid.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2]+.35))ok=false;if(!ok)continue;
+  /* ưu tiên gần, hơi lùi về phía sau ô để không che chữ */
+  let s=d+(z-pos[i].z)*.12;for(let k=0;k<pos.length;k++)s+=4*Math.max(0,1.62-Math.hypot(pos[k].x-x,pos[k].z-(z-.75)));s+=1.2*Math.max(0,Math.abs(x)-12.9);spots.forEach(o=>{if(o)s+=3*Math.max(0,2-Math.hypot(o[0]-x,o[1]-z))});if(!best||s<best[2])best=[x,z,s]}
+ spots[i]=best})}
+function props(){place();E.T.forEach((t,i)=>{const s=spots[i];if(!s)return;const g=MODELS.make(t.i);g.position.set(s[0],0,s[1]);g.scale.setScalar(1.12);root.add(g);
+ const base=mesh(new THREE.CylinderGeometry(.86,.9,.05,24),mat(t.z?E.ZONES[t.z].c:KIND[t.k]||'#c8a878',{flatShading:false}),s[0],.0,s[1],false);root.add(base);
+ /* lối nhỏ nối ô với mô hình */
+ const dx=s[0]-pos[i].x,dz=s[1]-pos[i].z,l=Math.hypot(dx,dz),b=mesh(new THREE.BoxGeometry(.34,.04,l),mat('#e0cda0',{flatShading:false}),pos[i].x+dx/2,.0,pos[i].z+dz/2,false);b.rotation.y=Math.atan2(dx,dz);root.add(b)})}
+B.missing=()=>E.T.filter((t,i)=>!spots[i]).map(t=>t.n);B.modelAt=i=>{const v=V(spots[i][0],.5,spots[i][1]).project(cam);return[(v.x+1)/2*B.el.clientWidth,(1-v.y)/2*B.el.clientHeight]};
+function village(){const free=(x,z)=>pos.every(p=>Math.hypot(p.x-x,p.z-z)>1.75)&&spots.every(s=>!s||Math.hypot(s[0]-x,s[1]-z)>1.35)&&pos.every((p,i)=>!E.T[i].z||Math.hypot(p.x+nrm[i].x*1.62-x,p.z+nrm[i].z*1.62-z)>1.3);const add=(o,x,z,ry,chk)=>{if(chk&&!free(x,z))return o;o.position.set(x,0,z);o.rotation.y=ry||0;root.add(o);return o};
  add(bigHouse('#a8432f',3.2,1.5,.8),0,-3.1);
  const pond=mesh(new THREE.CylinderGeometry(1.7,1.8,.1,32),mat('#5aa0b8',{flatShading:false,roughness:.3}),-3.6,.02,1.2,false);pond.scale.z=.75;root.add(pond);for(let i=0;i<5;i++){const l=mesh(new THREE.CylinderGeometry(.2,.2,.03,10),mat('#4f9d4a'),-3.6+Math.cos(i*1.4)*.95,.09,1.2+Math.sin(i*1.4)*.6,false);root.add(l);if(i%2)root.add(mesh(new THREE.IcosahedronGeometry(.1,0),mat('#f39ab5'),l.position.x,.18,l.position.z))}
  const by=tree(2.1,'#437f3c');add(by,-5.6,-2.2);
@@ -98,7 +116,7 @@ function village(){const free=(x,z)=>pos.every(p=>Math.hypot(p.x-x,p.z-z)>1.75);
  /* đường từ đình ra ao */
  {const pa=new THREE.CatmullRomCurve3([V(0,0,-2.2),V(.4,0,-.6),V(-.3,0,1),V(.2,0,3.4)]);const pt=mesh(new THREE.TubeGeometry(pa,40,.34,6),mat('#cdb48a',{flatShading:false}),0,.0,0,false);pt.scale.y=.1;root.add(pt)}
  [[3.9,-4.5,.8],[-4.3,4.6,.8],[4.3,4.3,.8]].forEach(p=>add(palm(p[2]),p[0],p[1],p[0],1));
- for(let i=0;i<26;i++){const a=i/26*Math.PI*2+.1;const t=i%3?tree(.75+(i%4)*.1):palm(.85);add(t,Math.cos(a)*(12.6+i%3*.3),Math.sin(a)*(10.7+i%3*.25),a,1)}
+ for(let i=0;i<26;i++){const a=i/26*Math.PI*2+.1;const t=i%3?tree(.75+(i%4)*.1):palm(.85);add(t,Math.cos(a)*(13.6+i%3*.4),Math.sin(a)*(11.6+i%3*.35),a,1)}
  /* 4 công trình chung, ẩn cho tới khi quỹ làng dựng */
  const w1=new THREE.Group();w1.add(mesh(new THREE.CylinderGeometry(.55,.6,.5,18,1,true),mat('#b9b3a6',{side:2}),0,.25,0));w1.add(mesh(new THREE.CylinderGeometry(.5,.5,.06,18),mat('#4d9ecb'),0,.36,0));[-.55,.55].forEach(x=>w1.add(mesh(new THREE.BoxGeometry(.08,1.3,.08),mat('#7a4a2b'),x,.65,0)));const rf=mesh(new THREE.ConeGeometry(.95,.45,4),mat('#a8432f'),0,1.5,0);rf.rotation.y=Math.PI/4;w1.add(rf);add(w1,-2.3,-1);
  const w2=new THREE.Group();for(let i=0;i<5;i++)w2.add(mesh(new THREE.BoxGeometry(.36,.08,1),mat('#9a6f43'),i*.4-.8,.3,0));[-.9,.9].forEach(x=>[-.45,.45].forEach(z=>w2.add(mesh(new THREE.CylinderGeometry(.06,.06,.6,6),mat('#6b4a2b'),x,.3,z))));w2.add(mesh(new THREE.BoxGeometry(1,.22,.4),mat('#7a4a2b'),0,.16,.95));add(w2,-3.6,2.9);
@@ -143,7 +161,7 @@ let fitC={};
 function fit(){const key=cam.aspect.toFixed(3)+view.top;if(fitC.key===key)return fitC.d;const c=new THREE.PerspectiveCamera(cam.fov,cam.aspect,.5,200),pt=view.top?1.5:.95,q=V(0,0,0);let best=null;
  const px=.97;
  for(let d=14;d<110&&!best;d+=.5){for(const tz of[0,.5,1,-.5,1.5,-1,2,2.5]){c.position.set(0,Math.sin(pt)*d,tz+Math.cos(pt)*d);c.lookAt(0,0,tz);c.updateMatrixWorld();c.updateProjectionMatrix();let ok=true,yt=-9,yb=9;
-  for(let k=0;k<pos.length&&ok;k++)for(const s of[[-1.2,0],[1.2,0],[0,1.2],[0,-1.2]]){q.set(pos[k].x+s[0],s[1]<0?.9:0,pos[k].z+s[1]).project(c);if(Math.abs(q.x)>px||q.y>.9||q.y<-.83){ok=false;break}yt=Math.max(yt,q.y);yb=Math.min(yb,q.y)}
+  for(let k=0;k<pos.length&&ok;k++)for(const s of[[-1.2,0],[1.2,0],[0,1.2],[0,-1.2]]){{const w=spots[k];if(w&&Math.abs(w[0])>11){q.set(w[0]+Math.sign(w[0])*.75,0,w[1]).project(c);if(Math.abs(q.x)>.995){ok=false;break}}}q.set(pos[k].x+s[0],s[1]<0?.9:0,pos[k].z+s[1]).project(c);if(Math.abs(q.x)>px||q.y>.9||q.y<-.83){ok=false;break}yt=Math.max(yt,q.y);yb=Math.min(yb,q.y)}
   /* canh giữa theo chiều dọc */
   if(ok){const o=Math.abs((yt+yb)/2);if(!best||o<best[2])best=[d,tz,o]}}}
  best=best||[60,0];fitC={key,d:best[0],tz:best[1]};return fitC.d}
@@ -161,7 +179,8 @@ function input(c){const pts=new Map();let moved=0,pinch=0;c.style.touchAction='n
   if(pts.size===2){moved=99;const[p,q]=[...pts.values()];const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pinch){view.t.dist=Math.max(8,Math.min(fit()*1.15,view.t.dist*pinch/d))}pinch=d}dirty=true});
  const up=e=>{if(pts.has(e.pointerId)&&pts.size===1&&moved<=6&&e.type==='pointerup')pick(e);pts.delete(e.pointerId);pinch=0};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
  c.addEventListener('wheel',e=>{e.preventDefault();view.t.dist=Math.max(8,Math.min(fit()*1.15,view.t.dist*(1+Math.sign(e.deltaY)*.1)));dirty=true},{passive:false})}
-function pick(e){const r=R.domElement.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(m,cam);const h=rc.intersectObjects(tiles,false)[0];if(h&&hooks.tile)hooks.tile(h.object.userData.i)}
+function pick(e){const r=R.domElement.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(m,cam);const h=rc.intersectObjects(tiles,false)[0];if(h&&hooks.tile){hooks.tile(h.object.userData.i);return}
+ const q=V(0,0,0);let bi=-1,bd=46;spots.forEach((s,i)=>{if(!s)return;q.set(s[0],.5,s[1]).project(cam);const d=Math.hypot((q.x-m.x)/2*r.width,(q.y-m.y)/2*r.height);if(d<bd){bd=d;bi=i}});if(bi>=0&&bd<Math.max(16,r.width/view.dist*.55)&&hooks.tile)hooks.tile(bi)}
 B.screen=i=>{const v=pawns[i]?pawns[i].position.clone():V(0,0,0);v.y+=1.6;v.project(cam);return[(v.x+1)/2*B.el.clientWidth,(1-v.y)/2*B.el.clientHeight]};
 let slow=18,seen=0;
 /* máy vẽ không kịp: giảm độ nét, rồi tắt bóng đổ */

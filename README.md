@@ -18,6 +18,7 @@ Cuối ván có biểu đồ chênh lệch giàu nghèo qua từng lượt.
 |---|---|
 | `engine.js` | Luật chơi và máy chơi, chạy được trong Node |
 | `board3d.js` | Bàn cờ 3D (three.js) |
+| `models.js` | Mô hình 3D đặt cạnh từng ô |
 | `ui.js` | Giao diện, âm thanh |
 | `net.js` | Phòng online, dùng `relay.js` và `vendor/peerjs-1.5.4.min.js` |
 | `icons.js` | Bộ icon tự vẽ |
