@@ -71,7 +71,7 @@ const UP={1:[0,0,0],6:[Math.PI,0,0],2:[-Math.PI/2,0,0],5:[Math.PI/2,0,0],3:[0,0,
 /* ---- dựng cảnh ---- */
 B.init=async(el,engine,h)=>{E=engine;hooks=h||{};B.el=el;
  try{R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){B.ok=false;el.innerHTML='<p class="no3d">Máy này không bật được hình 3D. Bạn vẫn chơi được bằng bảng bên cạnh.</p>';return}
- B.ok=true;B.small=Math.min(screen.width,screen.height)<700;B.ratio=Math.min(devicePixelRatio||1,1.5);B.still=Math.min(Math.max(devicePixelRatio||1,1.5),B.small?2.5:2);R.setPixelRatio(B.ratio);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.outputColorSpace=THREE.SRGBColorSpace;el.appendChild(R.domElement);
+ B.ok=true;B.small=Math.min(screen.width,screen.height)<700;const dpr=devicePixelRatio||1;B.still=Math.min(Math.max(dpr,1.5),B.small?2.25:2);/* chạy và đứng cùng độ nét; chỉ máy quá chậm mới hạ, không dưới mức gốc của màn hình (điện thoại: 1,75) */B.ratio=B.still;B.floor=Math.min(B.still,Math.max(1,Math.min(dpr,1.75)));R.setPixelRatio(B.ratio);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.outputColorSpace=THREE.SRGBColorSpace;el.appendChild(R.domElement);
  scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(34,1,.5,140);root=new THREE.Group();scene.add(root);
  hemi=new THREE.HemisphereLight('#fff7e0','#6a7a58',1.5);scene.add(hemi);sun=new THREE.DirectionalLight('#fff1d0',2.1);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-16.5;sc.right=16.5;sc.top=15;sc.bottom=-15;sc.far=60;sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;scene.add(sun);
  water=mesh(new THREE.CircleGeometry(46,48),mat('#6fb0c4',{flatShading:false,roughness:.4}),0,-1.6,0,false);water.rotation.x=-Math.PI/2;root.add(water);
@@ -174,7 +174,7 @@ function size(){if(!B.ok)return;const w=B.el.clientWidth,h=B.el.clientHeight;if(
 function input(c){const pts=new Map();let moved=0,pinch=0;c.style.touchAction='none';
  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
  c.addEventListener('pointermove',e=>{const a=pts.get(e.pointerId);if(!a){return}const dx=e.clientX-a[0],dy=e.clientY-a[1];
-  if(pts.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){if(sharp){sharp=false;R.setPixelRatio(B.ratio);R.setSize(B.el.clientWidth,B.el.clientHeight,false)}drag=true;const k=view.dist/c.clientHeight*.62;view.follow=false;view.t.tx=Math.max(-12,Math.min(12,view.t.tx-dx*k));view.t.tz=Math.max(-10,Math.min(10,view.t.tz-dy*k*1.25));view.tx=view.t.tx;view.tz=view.t.tz;if(hooks.free)hooks.free()}}
+  if(pts.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){if(sharp&&B.ratio!==B.still){sharp=false;R.setPixelRatio(B.ratio);R.setSize(B.el.clientWidth,B.el.clientHeight,false)}drag=true;const k=view.dist/c.clientHeight*.62;view.follow=false;view.t.tx=Math.max(-12,Math.min(12,view.t.tx-dx*k));view.t.tz=Math.max(-10,Math.min(10,view.t.tz-dy*k*1.25));view.tx=view.t.tx;view.tz=view.t.tz;if(hooks.free)hooks.free()}}
   pts.set(e.pointerId,[e.clientX,e.clientY]);
   if(pts.size===2){moved=99;const[p,q]=[...pts.values()];const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pinch){view.t.dist=Math.max(8,Math.min(fit()*1.15,view.t.dist*pinch/d))}pinch=d}dirty=true});
  const up=e=>{if(pts.has(e.pointerId)&&pts.size===1&&moved<=6&&e.type==='pointerup')pick(e);pts.delete(e.pointerId);pinch=0;if(!pts.size){drag=false;calm=performance.now();dirty=true}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
@@ -184,13 +184,13 @@ function pick(e){const r=R.domElement.getBoundingClientRect(),m=new THREE.Vector
 B.screen=i=>{const v=pawns[i]?pawns[i].position.clone():V(0,0,0);v.y+=1.6;v.project(cam);return[(v.x+1)/2*B.el.clientWidth,(1-v.y)/2*B.el.clientHeight]};
 let slow=18,seen=0,calm=0,sharp=false,drag=false;
 /* máy vẽ không kịp: giảm độ nét, rồi tắt bóng đổ */
-function degrade(){if(B.ratio>1){B.ratio=Math.max(1,B.ratio-.25)}else if(sun.castShadow){sun.castShadow=false}else return;sharp=false;R.setPixelRatio(B.ratio);size();dirty=true}
+function degrade(){if(sun.castShadow){sun.castShadow=false;dirty=true;return}if(B.ratio<=B.floor)return;B.ratio=Math.max(B.floor,B.ratio-.25);sharp=false;R.setPixelRatio(B.ratio);R.setSize(B.el.clientWidth,B.el.clientHeight,false);dirty=true}
 B.quality=()=>({ratio:B.ratio,shadow:sun&&sun.castShadow,slow:Math.round(slow),sharp,w:R.domElement.width,css:B.el.clientWidth});
 function loop(t){raf=requestAnimationFrame(loop);t=t||0;const raw=t-last,dt=Math.min(60,raw);last=t;
  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],x=Math.min(1,(performance.now()-w.t0)/w.ms);w.fn(w.ease(x));dirty=true;if(x>=1){tweens.splice(i,1);w.res()}}
  const k=1-Math.pow(.004,dt/1000);let mv=0;['tx','tz','dist','pitch'].forEach(n=>{const d=view.t[n]-view[n];if(Math.abs(d)>.002){view[n]+=d*k;mv=1}});
  if(mv)dirty=true;const busy=tweens.length>0||mv;if(busy&&!document.hidden&&raw>0&&raw<400){slow=slow*.92+raw*.08;if(t>6000&&++seen>45&&slow>30){seen=0;slow=18;degrade()}}else if(!busy)seen=Math.max(0,seen-1);
- if(busy){calm=t;if(sharp){sharp=false;R.setPixelRatio(B.ratio);R.setSize(B.el.clientWidth,B.el.clientHeight,false);dirty=true}}
+ if(B.ratio===B.still)calm=t;else if(busy){calm=t;if(sharp){sharp=false;R.setPixelRatio(B.ratio);R.setSize(B.el.clientWidth,B.el.clientHeight,false);dirty=true}}
  else if(!sharp&&t-calm>260&&!drag){sharp=true;R.setPixelRatio(B.still);R.setSize(B.el.clientWidth,B.el.clientHeight,false);dirty=true}
  if(!dirty)return;dirty=false;
  cam.position.set(view.tx,Math.sin(view.pitch)*view.dist,view.tz+Math.cos(view.pitch)*view.dist);cam.lookAt(view.tx,0,view.tz);if(shade){R.shadowMap.needsUpdate=true;shade=false}R.render(scene,cam)}
