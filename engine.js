@@ -17,7 +17,7 @@ const T=[
  lot('D','Ngõ Gạch',180,48,'brick'),ev(),lot('D','Hồ Sen',190,50,'lotus'),{k:'ferry',n:'Đò Hạ',price:90,i:'boat'},lot('D','Sân Đình',200,54,'dinh'),
  {k:'lux',n:'Thợ Bạc',i:'silver'},lot('D','Tam Quan',240,66,'tamquan'),{k:'poor',n:'Nhà tế bần',i:'poor'}];
 const N=T.length,JAIL=T.findIndex(t=>t.k==='jail'),POOR=T.findIndex(t=>t.k==='poor');
-const GOALS=[0,820,820,720,630,540,470];
+const GOALS=[0,750,750,690,630,540,470];
 const goal=S=>GOALS[S.players.length];
 const START=300,WAGE=70,BAIL=40,LUXC=50,LUXV=70,MAXIMP=3;
 const FARE=[0,25,60,120];
@@ -185,16 +185,21 @@ function doCard(S){const p=S.cur,P=S.players[p],c=CARDS[S.prompt.card],v=c.v;S.p
  pump(S)}
 function acquire(S,p,i,cost,to){const P=S.players[p];P.cash-=cost;P.paid+=cost;S.own[i]={p,imp:0,mort:false};push(S,'pay',{p,to:'kho',v:cost});push(S,'own',{p,tile:i});toKho(S,isC(S)?cost:0)}
 /* ---- đấu giá ---- */
-function startAuction(S,i){const a=live(S);const k=a.indexOf(S.cur);const order=[...a.slice(k+1),...a.slice(0,k+1)];S.prompt={t:'auction',tile:i,bid:0,who:null,alive:order,seat:order[0]};push(S,'auction',{tile:i});log(S,`Đấu giá ${T[i].n}.`);skipPoor(S)}
-function skipPoor(S){const q=S.prompt;while(q&&q.t==='auction'&&q.seat!==q.who&&S.players[q.seat].cash<q.bid+5){const x=q.seat;advanceBid(S,x,true);if(S.prompt!==q)return}}
+/* giá sàn bằng nửa giá gốc; người đủ tiền mà không mua thì không được đấu lại */
+const floorBid=i=>Math.max(10,Math.ceil(T[i].price/10)*5);
+const minBid=q=>Math.max(q.min||10,q.bid+5);
+/* ván lưu từ bản trước đang dở cuộc đấu giá */
+const fixAuc=S=>{const q=S.prompt;if(q&&q.t==='auction'&&!q.hist){q.hist=[];q.min=10;q.all=[...q.alive];q.skip=null}};
+function startAuction(S,i,skip){const a=live(S),k=a.indexOf(S.cur);const all=[...a.slice(k+1),...a.slice(0,k+1)].filter(p=>p!==skip);S.prompt={t:'auction',tile:i,bid:0,min:floorBid(i),who:null,alive:[...all],all,skip:skip===undefined?null:skip,hist:[],seat:all[0]};push(S,'auction',{tile:i});log(S,`Đấu giá ${T[i].n}, giá sàn ${M(floorBid(i))}.`);if(!all.length){S.prompt=null;log(S,`Không ai mua ${T[i].n}.`);pump(S);return}skipPoor(S)}
+function skipPoor(S){const q=S.prompt;while(q&&q.t==='auction'&&q.seat!==q.who&&S.players[q.seat].cash<minBid(q)){const x=q.seat;push(S,'fold',{p:x});log(S,`${nm(S,x)} không đủ tiền, bỏ đấu giá.`);advanceBid(S,x,true);if(S.prompt!==q)return}}
 function advanceBid(S,x,drop){const q=S.prompt;const k=q.alive.indexOf(x);let nx=q.alive[(k+1)%q.alive.length];if(drop){q.alive=q.alive.filter(y=>y!==x)}
  if(!q.alive.length||(q.alive.length===1&&q.who===q.alive[0])){const i=q.tile;S.prompt=null;
-  if(q.who!=null){log(S,`${nm(S,q.who)} thắng đấu giá ${T[i].n} với ${M(q.bid)}.`);acquire(S,q.who,i,q.bid)}else log(S,`Không ai mua ${T[i].n}.`);
+  if(q.who!=null){push(S,'sold',{p:q.who,tile:i,v:q.bid});log(S,`${nm(S,q.who)} thắng đấu giá ${T[i].n} với ${M(q.bid)}.`);acquire(S,q.who,i,q.bid)}else{push(S,'nosale',{tile:i});log(S,`Không ai mua ${T[i].n}.`)}
   pump(S);return}
  q.seat=nx}
 
 /* ---- hành động: trả về lỗi (chuỗi) hoặc null ---- */
-function act(S,seat,a){if(!S||S.phase==='over'||!a||typeof a.a!=='string')return 'Không hợp lệ.';const P=S.players[seat];if(!P||P.out)return 'Không hợp lệ.';
+function act(S,seat,a){if(!S||S.phase==='over'||!a||typeof a.a!=='string')return 'Không hợp lệ.';const P=S.players[seat];if(!P||P.out)return 'Không hợp lệ.';fixAuc(S);
  const q=S.prompt,mine=seat===S.cur;const i=Number.isInteger(a.i)&&a.i>=0&&a.i<N?a.i:-1;const o=i>=0?S.own[i]:null;
  /* quản lý tài sản: trong lượt mình, hoặc khi đang phải trả nợ */
  const manage=(mine&&(S.phase==='roll'||S.phase==='end')&&!q)||(q&&q.t==='debt'&&q.seat===seat);
@@ -207,9 +212,9 @@ function act(S,seat,a){if(!S||S.phase==='over'||!a||typeof a.a!=='string')return
   walk(S,seat,sum);land(S);return null}
  case 'bail':if(!mine||S.phase!=='roll'||q||!P.jail)return 'Không hợp lệ.';if(P.cash<BAIL)return 'Không đủ tiền chuộc.';settle(S,{p:seat,amt:BAIL,to:'kho',why:'tiền chuộc'});P.jail=0;push(S,'free',{p:seat});return null;
  case 'buy':if(!q||q.t!=='buy'||q.seat!==seat)return 'Không hợp lệ.';{const t=T[q.tile];if(P.cash<t.price)return 'Không đủ tiền.';log(S,`${P.name} mua ${t.n} giá ${M(t.price)}.`);S.prompt=null;acquire(S,seat,q.tile,t.price);pump(S);return null}
- case 'decline':if(!q||q.t!=='buy'||q.seat!==seat)return 'Không hợp lệ.';startAuction(S,q.tile);return null;
- case 'bid':{if(!q||q.t!=='auction'||q.seat!==seat)return 'Chưa tới lượt bạn trả giá.';const v=Math.floor(+a.v||0);if(v<q.bid+5||v<10)return 'Giá phải cao hơn ít nhất 5 triệu.';if(v>P.cash)return 'Không đủ tiền.';q.bid=v;q.who=seat;push(S,'bid',{p:seat,v});advanceBid(S,seat,false);skipPoor(S);return null}
- case 'fold':if(!q||q.t!=='auction'||q.seat!==seat)return 'Không hợp lệ.';advanceBid(S,seat,true);skipPoor(S);return null;
+ case 'decline':if(!q||q.t!=='buy'||q.seat!==seat)return 'Không hợp lệ.';startAuction(S,q.tile,P.cash>=T[q.tile].price?seat:undefined);return null;
+ case 'bid':{if(!q||q.t!=='auction'||q.seat!==seat)return 'Chưa tới lượt bạn trả giá.';const v=Math.floor(+a.v||0);if(q.who===seat)return 'Bạn đang trả cao nhất rồi.';if(v<q.min)return `Giá sàn là ${M(q.min)}.`;if(v<q.bid+5)return 'Giá phải cao hơn ít nhất 5 triệu.';if(v>P.cash)return 'Không đủ tiền.';q.bid=v;q.who=seat;q.hist.push({p:seat,v});if(q.hist.length>12)q.hist.shift();push(S,'bid',{p:seat,v});log(S,`${P.name} trả ${M(v)}.`);advanceBid(S,seat,false);skipPoor(S);return null}
+ case 'fold':if(!q||q.t!=='auction'||q.seat!==seat)return 'Không hợp lệ.';if(q.who===seat)return 'Bạn đang trả cao nhất, không bỏ được.';push(S,'fold',{p:seat});log(S,`${P.name} bỏ đấu giá.`);advanceBid(S,seat,true);skipPoor(S);return null;
  case 'lux':if(!q||q.t!=='lux'||q.seat!==seat)return 'Không hợp lệ.';S.prompt=null;if(a.v){if(P.cash<LUXC){S.prompt=q;return 'Không đủ tiền.'}P.cash-=LUXC;P.paid+=LUXC;P.lux++;push(S,'pay',{p:seat,to:'kho',v:LUXC});log(S,`${P.name} sắm đồ ở ${T[q.tile].n} (tính ${M(LUXV)} cuối ván).`);toKho(S,LUXC)}pump(S);return null;
  case 'card':if(!q||q.t!=='card'||q.seat!==seat)return 'Không hợp lệ.';doCard(S);return null;
  case 'build':if(!manage||(q&&q.t==='debt'))return 'Chỉ xây trong lượt của bạn.';if(i<0||!canBuild(S,seat,i))return 'Không xây được ở đây.';{const c=ZONES[T[i].z].cost;if(P.cash<c)return 'Không đủ tiền.';P.cash-=c;P.paid+=c;o.imp++;push(S,'build',{p:seat,tile:i});log(S,`${P.name} dựng công trình thứ ${o.imp} ở ${T[i].n} (${M(c)}).`);return null}
@@ -239,11 +244,11 @@ function tally(S){const q=S.prompt,a=live(S);const yes=a.filter(i=>q.votes[i]===
  if(yes>=need){S.law=q.to;S.prompt=null;push(S,'law',{law:S.law});log(S,S.law==='commons'?'Họp làng thông qua: từ nay tiền đất là của chung (Luật Làng Chung).':'Họp làng thông qua: quay lại Luật Chủ Đất.');if(isC(S))spend(S);checkEnd(S)}
  else if(no>a.length-need){S.prompt=null;push(S,'novote',{});log(S,'Họp làng không thông qua.')}}
 /* loại người vắng (chủ phòng online) */
-function kick(S,p){const P=S.players[p];if(P.out||S.phase==='over')return;P.out=true;for(const k in S.own)if(S.own[k].p===p)delete S.own[k];log(S,`${P.name} bị loại khỏi ván.`);push(S,'broke',{p,to:'bank'});S.dues=S.dues.filter(d=>d.p!==p&&d.to!==p);
+function kick(S,p){const P=S.players[p];if(P.out||S.phase==='over')return;fixAuc(S);P.out=true;for(const k in S.own)if(S.own[k].p===p)delete S.own[k];log(S,`${P.name} bị loại khỏi ván.`);push(S,'broke',{p,to:'bank'});S.dues=S.dues.filter(d=>d.p!==p&&d.to!==p);
  if(checkEnd(S))return;const q=S.prompt;
  if(q){if(q.t==='vote'){delete q.votes[p];tally(S)}
   else if(q.t==='trade'&&(q.seat===p||q.from===p))S.prompt=null;
-  else if(q.t==='auction'){if(q.who===p){q.who=null;q.bid=0}if(q.seat===p)advanceBid(S,p,true);else q.alive=q.alive.filter(x=>x!==p);skipPoor(S)}
+  else if(q.t==='auction'){q.all=q.all.filter(x=>x!==p);q.hist=q.hist.filter(x=>x.p!==p);if(q.who===p){const l=q.hist[q.hist.length-1];q.who=l&&q.alive.includes(l.p)?l.p:null;q.bid=q.who===null?0:l.v}if(q.seat===p)advanceBid(S,p,true);else{q.alive=q.alive.filter(x=>x!==p);if(!q.alive.length||(q.alive.length===1&&q.alive[0]===q.who)){const z=q.alive[0];if(z===undefined){S.prompt=null;pump(S)}else{const i=q.tile;S.prompt=null;push(S,'sold',{p:z,tile:i,v:q.bid});log(S,`${nm(S,z)} thắng đấu giá ${T[i].n} với ${M(q.bid)}.`);acquire(S,z,i,q.bid);pump(S)}}else if(q.seat===q.who){const k=q.alive.indexOf(q.seat);q.seat=q.alive[(k+1)%q.alive.length]}}if(S.prompt===q)skipPoor(S)}
   else if(q.seat===p){S.prompt=null;S.after=null}
   else if(q.t==='debt'&&(q.to===p||!S.dues.length||S.dues[0].p!==q.seat||S.dues[0].to!==q.to))S.prompt=null}
  if(S.cur===p&&S.phase!=='over'){S.dues=[];S.prompt=null;S.after=null;nextTurn(S)}
@@ -258,7 +263,7 @@ function bot(S,seat){const P=S.players[seat],q=S.prompt;if(!P||P.out||S.phase===
   if(q.seat!==seat)return null;
   switch(q.t){
   case 'buy':return P.cash>=T[q.tile].price&&(P.cash-T[q.tile].price>=keep*.6||zoneNeed(S,seat,q.tile)>=.5)&&value(S,seat,q.tile)>=T[q.tile].price*.6?{a:'buy'}:{a:'decline'};
-  case 'auction':{const mx=Math.min(P.cash-Math.min(keep,40),Math.floor(value(S,seat,q.tile)*(.75+Math.random()*.3)));const b=Math.max(10,q.bid+(Math.random()<.5?5:10));return b<=mx?{a:'bid',v:b}:{a:'fold'}}
+  case 'auction':{const mx=Math.min(P.cash-Math.min(keep,40),Math.floor(value(S,seat,q.tile)*(.75+Math.random()*.3)));const b=Math.max(q.min||10,q.bid+(Math.random()<.5?5:10));return b<=mx?{a:'bid',v:b}:{a:'fold'}}
   case 'lux':return{a:'lux',v:P.cash>LUXC+keep+60};
   case 'card':return{a:'card'};
   case 'trade':{const val=l=>l.reduce((s,k)=>s+value(S,seat,k),0);const g=val(q.give)+q.cash,l=val(q.get);const brk=q.get.some(k=>T[k].k==='lot'&&!isC(S)&&zoneLots(T[k].z).every(x=>x===k||q.get.includes(x)||(S.own[x]&&S.own[x].p===q.from)||q.give.includes(x)&&false));return g>=l*(brk?1.7:1.15)?{a:'accept'}:{a:'reject'}}
@@ -277,6 +282,6 @@ function bot(S,seat){const P=S.players[seat],q=S.prompt;if(!P||P.out||S.phase===
 /* ai phải làm gì tiếp theo */
 function actors(S){if(S.phase==='over')return[];const q=S.prompt;if(!q)return[S.cur];if(q.t==='vote')return live(S).filter(i=>q.votes[i]===undefined);return[q.seat]}
 
-const E={M,T,N,ZONES,CARDS,WORKS,goal,START,WAGE,BAIL,LUXC,LUXV,MAXIMP,SCHOOL,DIV_EACH,FARE,JAIL,POOR,create,act,bot,actors,worth,gini,due,landRent,impRent,canBuild,ownsZone,zoneLots,wage,work,live,kick,isC};
+const E={minBid,floorBid,M,T,N,ZONES,CARDS,WORKS,goal,START,WAGE,BAIL,LUXC,LUXV,MAXIMP,SCHOOL,DIV_EACH,FARE,JAIL,POOR,create,act,bot,actors,worth,gini,due,landRent,impRent,canBuild,ownsZone,zoneLots,wage,work,live,kick,isC};
 root.DCD=E;if(typeof module!=='undefined'&&module.exports)module.exports=E;
 })(typeof window!=='undefined'?window:globalThis);

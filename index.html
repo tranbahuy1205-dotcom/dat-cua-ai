@@ -132,6 +132,17 @@ h1,h2,h3,p,ul{margin:0}
 .kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .kv .sum{border-top:1.5px solid var(--line);padding-top:4px}
 .pos{color:#1f7a34}.neg{color:#b3261e}
+.lead{display:flex;align-items:center;gap:9px;background:var(--pc);color:#fff;border-radius:11px;padding:8px 12px;margin-bottom:8px;font-size:14.5px;line-height:1.25}
+.lead .fig{width:32px;height:32px;background:#fffaf0;border-radius:50%;padding:2px}.lead span{flex:1}.lead strong{font:800 24px/1 var(--disp)}
+.bids{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:6px;margin-bottom:10px}
+.bd{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:7px;align-items:center;border:1.5px solid var(--line);border-left:6px solid var(--pc);border-radius:9px;background:var(--sheet);padding:4px 8px;font-size:12.5px;line-height:1.25}
+.bd .fig{width:26px;height:26px;grid-row:1/3}.bd b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bd span{color:var(--mut);font-weight:600}
+.bd.top{border-color:var(--pc);background:#fff;box-shadow:0 0 0 1.5px var(--pc)}.bd.top span{color:var(--ink);font-weight:800}
+.bd.turn{outline:2px dashed var(--pc);outline-offset:1px}.bd.turn:not(.top) span{color:var(--ink);font-weight:800}
+.bd.out{opacity:.5}.bd.out b{text-decoration:line-through}
+.mybid{display:flex;align-items:center;gap:9px;border:2px solid var(--pc);border-radius:11px;background:#fff;padding:7px 11px;margin-bottom:9px;font-size:15px;line-height:1.3}.mybid .fig{width:32px;height:32px}.mybid small{display:block;font-size:12.5px;color:var(--mut)}
+.btag{position:absolute;right:6px;top:4px;background:var(--pc);color:#fff;border-radius:7px;padding:3px 7px;font:800 14px/1 var(--disp);pointer-events:none}
+#ban>div.own{border-color:var(--pc);border-width:4px}#ban>div.own h3{color:var(--pc)}
 .cardv{border:2px solid var(--cham);border-radius:13px;background:#fffdf4;padding:14px;margin-bottom:11px;text-align:center;background-image:repeating-linear-gradient(0deg,transparent 0 23px,rgba(40,74,122,.06) 23px 24px)}
 .cardv .ic{width:46px;height:46px;margin:0 auto 6px}
 .cardv h3{font:700 24px/1.05 var(--disp);color:var(--cham)}
@@ -243,11 +254,11 @@ ul.pts{padding-left:18px;font-size:14px}ul.pts li{margin-bottom:4px}
 <div id="toast"></div>
 <script src="vendor/three-0.159.0.min.js"></script>
 <script src="icons.js?v=3"></script>
-<script src="engine.js?v=3"></script>
+<script src="engine.js?v=5"></script>
 <script src="models.js?v=2"></script>
 <script src="board3d.js?v=3"></script>
 <script src="relay.js?v=1"></script>
 <script src="net.js?v=3"></script>
-<script src="ui.js?v=4"></script>
+<script src="ui.js?v=5"></script>
 </body>
 </html>
